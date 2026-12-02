@@ -1,17 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import './GalleryBar.css';
-import { useLanguage } from './../../context/LanguageContext';
 import defPic from './../../assets/background.png';
 
 interface BackendEvent {
-  id: number;
-  title: string;
-  type: string;
-  age: number;
-  start_date: string;
-  address: string;
-  price: number;
-  image_url: string;
+  id?: number | string | null;
+  title?: string | null;
+  type?: string | null;
+  age?: number | null;
+  start_date?: string | null;
+  address?: string | null;
+  price?: number | null;
+  image_url?: string | null;
 }
 
 interface DisplayCard {
@@ -21,20 +20,62 @@ interface DisplayCard {
   typeName: string;
   minAge: number;
   date: string;
+  startDate: number;
   address: string;
   price: number;
   img: string;
 }
 
-const eventTypes = [
-  { id: 'standup', keyword: 'стендап' },
-  { id: 'festival', keyword: 'фестиваль' },
-  { id: 'concert', keyword: 'концерт' }
-];
+type SortOption = 'date-asc' | 'date-desc' | 'age-asc' | 'age-desc' | 'price-asc' | 'price-desc';
 
-const Card = ({ card, Lang }: { card: DisplayCard, Lang: any }) => {
+const knownTypeLabels: Record<string, string> = {
+  стендап: 'стендапы',
+  фестиваль: 'фестивали',
+  концерт: 'концерты',
+};
+
+const inferTypeFromTitle = (title: string) => {
+  const match = title.match(/^(спектакль|лекция|концерт|вечеринка|фестиваль|стендап)(?=$|[\s«"'-])/i);
+  return match?.[1] ?? '';
+};
+
+const isBackendEvent = (value: unknown): value is BackendEvent =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
+  data.filter(isBackendEvent).map((event, index) => {
+    const title = typeof event.title === 'string' ? event.title.trim() || 'Мероприятие' : 'Мероприятие';
+    const rawType = typeof event.type === 'string' ? event.type.trim() : '';
+    const eventType = rawType || inferTypeFromTitle(title) || 'Другое';
+    const typeKey = eventType.toLocaleLowerCase('ru-RU');
+    const dateObj = typeof event.start_date === 'string' ? new Date(event.start_date) : null;
+    const startDate = dateObj && !Number.isNaN(dateObj.getTime()) ? dateObj.getTime() : Number.POSITIVE_INFINITY;
+    const formattedDate = Number.isFinite(startDate) ? new Date(startDate).toLocaleDateString('ru-RU', {
+      day: 'numeric',
+      month: 'long',
+      hour: '2-digit',
+      minute: '2-digit'
+    }) : 'Дата уточняется';
+    const address = typeof event.address === 'string' ? event.address.trim() : '';
+    const imageUrl = typeof event.image_url === 'string' ? event.image_url.trim() : '';
+
+    return {
+      id: String(event.id ?? `event-${index}`),
+      name: title,
+      typeKey,
+      typeName: eventType,
+      minAge: typeof event.age === 'number' && Number.isFinite(event.age) ? event.age : 0,
+      date: formattedDate,
+      startDate,
+      address: address || 'Адрес уточняется',
+      price: typeof event.price === 'number' && Number.isFinite(event.price) ? event.price : 0,
+      img: imageUrl || defPic
+    };
+  });
+
+const Card = ({ card }: { card: DisplayCard }) => {
   const [imgError, setImgError] = useState(false);
-  const typeCard = Lang.events?.[card.typeKey as keyof typeof Lang.events] || card.typeName;
+  const typeCard = knownTypeLabels[card.typeKey] || card.typeName;
 
   return (
     <div className="card">
@@ -72,51 +113,54 @@ const Card = ({ card, Lang }: { card: DisplayCard, Lang: any }) => {
 
 const GalleryBar = () => {
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
-  const { Lang } = useLanguage();
   const [events, setEvents] = useState<DisplayCard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [autoScrollPaused, setAutoScrollPaused] = useState(false);
+  const [sortOption, setSortOption] = useState<SortOption>('date-asc');
+  const filterListRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetch('https://astonishing-pastelito-e6e568.netlify.app/api/events/approved')
-      .then(res => {
-        if (!res.ok) throw new Error(`Ошибка HTTP: ${res.status}`);
-        return res.json();
-      })
-      .then((data: BackendEvent[]) => {
-        const mappedCards: DisplayCard[] = data.map(event => {
-          const dateObj = new Date(event.start_date);
-          const formattedDate = dateObj.toLocaleDateString('ru-RU', {
-            day: 'numeric',
-            month: 'long',
-            hour: '2-digit',
-            minute: '2-digit'
-          });
+    let cancelled = false;
 
-          const lowerType = event.type.toLowerCase();
-          const matchedType = eventTypes.find(et => lowerType.includes(et.keyword))?.id || 'event';
+    const loadEvents = async () => {
+      try {
+        const response = await fetch('https://astonishing-pastelito-e6e568.netlify.app/api/events/approved');
+        if (!response.ok) throw new Error(`Ошибка HTTP: ${response.status}`);
 
-          return {
-            id: event.id.toString(),
-            name: event.title,
-            typeKey: matchedType,
-            typeName: event.type,
-            minAge: event.age || 0,
-            date: formattedDate,
-            address: event.address || 'Адрес уточняется',
-            price: event.price || 0,
-            img: event.image_url || defPic
-          };
-        });
-        setEvents(mappedCards);
-        setIsLoading(false);
-      })
-      .catch(err => {
-        console.error("Ошибка загрузки мероприятий:", err);
-        setError("Не удалось загрузить мероприятия. Попробуйте позже.");
-        setIsLoading(false);
-      });
-  }, []);
+        const data: unknown = await response.json();
+        if (!Array.isArray(data)) throw new Error('Сервер вернул некорректный список мероприятий');
+
+        if (!cancelled) setEvents(mapBackendEvents(data));
+      } catch (err) {
+        console.error('Ошибка загрузки мероприятий:', err);
+        if (!cancelled) setError('Не удалось загрузить мероприятия. Проверьте подключение и попробуйте ещё раз.');
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    void loadEvents();
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  useEffect(() => {
+    const list = filterListRef.current;
+    if (!filtersOpen || autoScrollPaused || !list || list.scrollHeight <= list.clientHeight) return;
+
+    const timer = window.setInterval(() => {
+      const currentList = filterListRef.current;
+      if (!currentList) return;
+      const atEnd = currentList.scrollTop + currentList.clientHeight >= currentList.scrollHeight - 1;
+      currentList.scrollTop = atEnd ? 0 : currentList.scrollTop + 1;
+    }, 60);
+
+    return () => window.clearInterval(timer);
+  }, [filtersOpen, autoScrollPaused, events.length]);
 
   const handleTypeClick = (typeId: string) => {
     setSelectedTypes(prev =>
@@ -126,50 +170,156 @@ const GalleryBar = () => {
     );
   };
 
-  const filteredCards = selectedTypes.length > 0
-    ? events.filter(card => selectedTypes.includes(card.typeKey))
-    : events;
+  const categoryOptions = useMemo(() => {
+    const categories = new Map<string, string>();
+    events.forEach(({ typeKey, typeName }) => {
+      if (!categories.has(typeKey)) categories.set(typeKey, typeName);
+    });
+    return Array.from(categories.entries()).map(([id, name]) => ({
+      id,
+      name: knownTypeLabels[id] || name,
+    }));
+  }, [events]);
+
+  const filteredCards = useMemo(() => {
+    const matchingEvents = selectedTypes.length > 0
+      ? events.filter(card => selectedTypes.includes(card.typeKey))
+      : events;
+    const sortBy = sortOption.startsWith('date-')
+      ? 'startDate'
+      : sortOption.startsWith('age-')
+        ? 'minAge'
+        : 'price';
+    const direction = sortOption.endsWith('-asc') ? 1 : -1;
+
+    return [...matchingEvents].sort((a, b) => {
+      const aValue = sortBy === 'price' && a.price < 0 ? Number.POSITIVE_INFINITY : a[sortBy];
+      const bValue = sortBy === 'price' && b.price < 0 ? Number.POSITIVE_INFINITY : b[sortBy];
+      if (aValue === bValue) return 0;
+      return (aValue < bValue ? -1 : 1) * direction;
+    });
+  }, [events, selectedTypes, sortOption]);
+
+  const pauseAutoScroll = () => setAutoScrollPaused(true);
+  const retryLoadEvents = () => {
+    setError(null);
+    setIsLoading(true);
+    setReloadKey(key => key + 1);
+  };
 
   if (isLoading) {
-    return <div className="loading-state" style={{ padding: '40px', textAlign: 'center' }}>Загрузка мероприятий...</div>;
+    return (
+      <div className="gallery-cards-canvas">
+        <div className="gallery-loading-state" role="status" aria-live="polite">
+          <div className="loading-state-heading">
+            <span className="loading-spinner" aria-hidden="true" />
+            <span>Загружаем мероприятия</span>
+          </div>
+          <div className="card-skeleton-grid" aria-hidden="true">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div className="event-card-skeleton" key={index}>
+                <span />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (error) {
-    return <div className="error-state" style={{ padding: '40px', textAlign: 'center', color: 'var(--error-color, red)' }}>{error}</div>;
+    return (
+      <div className="gallery-cards-canvas">
+        <div className="events-error-state" role="alert">
+          <div className="events-error-icon" aria-hidden="true">!</div>
+          <p>{error}</p>
+          <button className="events-retry-button" type="button" onClick={retryLoadEvents}>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20 7v5h-5M4.9 9a7.5 7.5 0 0 1 12.4-2L20 12M4 17v-5h5m10.1 3a7.5 7.5 0 0 1-12.4 2L4 12" />
+            </svg>
+            <span>Обновить</span>
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="gallery-cards-canvas">
-      <div className="category-chips">
-        {eventTypes.map((type) => {
-          const isActive = selectedTypes.includes(type.id);
-          return (
-            <button
-              key={type.id}
-              className={`category-chip ${isActive ? 'active' : ''}`}
-              onClick={() => handleTypeClick(type.id)}
-              type="button"
-            >
-              {isActive && <span className="chip-glow" />}
-              <span className="chip-text">
-                {Lang.events?.[type.id as keyof typeof Lang.events] || type.id}
-              </span>
-              <svg
-                className="chip-arrow"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+      <div className="gallery-toolbar">
+        <button
+          className={`filters-toggle ${filtersOpen ? 'active' : ''}`}
+          type="button"
+          aria-expanded={filtersOpen}
+          aria-controls="event-category-filters"
+          onClick={() => setFiltersOpen(open => !open)}
+        >
+          <span className="filters-toggle-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M5 12h14m-6-6 6 6-6 6" />
+            </svg>
+          </span>
+          <span>Фильтры</span>
+          {selectedTypes.length > 0 && <span className="filter-count">{selectedTypes.length}</span>}
+        </button>
+
+        <label className="sort-control">
+          <span>Сортировка</span>
+          <select value={sortOption} onChange={event => setSortOption(event.target.value as SortOption)}>
+            <option value="date-asc">Сначала ближайшие</option>
+            <option value="date-desc">Сначала дальние</option>
+            <option value="age-asc">По возрасту: младше</option>
+            <option value="age-desc">По возрасту: старше</option>
+            <option value="price-asc">По цене: дешевле</option>
+            <option value="price-desc">По цене: дороже</option>
+          </select>
+        </label>
+      </div>
+
+      <div
+        id="event-category-filters"
+        className={`category-filter-panel ${filtersOpen ? 'open' : ''}`}
+        aria-hidden={!filtersOpen}
+      >
+        <div
+          ref={filterListRef}
+          className="category-filter-list"
+          onPointerDown={pauseAutoScroll}
+          onWheel={pauseAutoScroll}
+          onTouchStart={pauseAutoScroll}
+          onFocusCapture={pauseAutoScroll}
+        >
+          {categoryOptions.map((type) => {
+            const isActive = selectedTypes.includes(type.id);
+            return (
+              <button
+                key={type.id}
+                className={`category-chip ${isActive ? 'active' : ''}`}
+                onClick={() => handleTypeClick(type.id)}
+                type="button"
+                aria-pressed={isActive}
+                tabIndex={filtersOpen ? 0 : -1}
               >
-                <path d="M5 12h14M12 5l7 7-7 7"/>
-              </svg>
-            </button>
-          );
-        })}
+                {isActive && <span className="chip-glow" />}
+                <span className="chip-text">{type.name}</span>
+                <svg
+                  className="chip-arrow"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {filteredCards.length === 0 ? (
@@ -178,7 +328,7 @@ const GalleryBar = () => {
         </div>
       ) : (
         filteredCards.map((card) => (
-          <Card key={card.id} card={card} Lang={Lang} />
+          <Card key={card.id} card={card} />
         ))
       )}
     </div>

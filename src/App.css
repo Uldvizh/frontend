@@ -1,0 +1,106 @@
+.site-preloader {
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(116, 48, 161, 0.2), transparent 38%),
+    #08070b;
+  opacity: 1;
+  transition: opacity 450ms ease, visibility 450ms ease;
+}
+
+.site-preloader::before,
+.site-preloader::after {
+  position: absolute;
+  width: min(76vw, 680px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(198, 139, 255, 0.08);
+  border-radius: 50%;
+  content: '';
+  animation: preloader-orbit 14s linear infinite;
+}
+
+.site-preloader::after {
+  width: min(58vw, 510px);
+  border-color: rgba(235, 84, 191, 0.1);
+  animation-direction: reverse;
+  animation-duration: 19s;
+}
+
+.site-preloader.leaving {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.site-preloader-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 1.15rem;
+  animation: preloader-appear 550ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.site-preloader-logo {
+  color: #fff;
+  font-size: clamp(2.2rem, 6vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  text-shadow: 0 0 34px rgba(177, 91, 255, 0.44);
+}
+
+.site-preloader-spinner,
+.loading-spinner {
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  border-top-color: #c084fc;
+  border-right-color: #ec4899;
+  border-radius: 50%;
+  animation: loader-spin 850ms linear infinite;
+}
+
+.site-preloader-spinner {
+  width: 2.8rem;
+  height: 2.8rem;
+  border-width: 3px;
+  box-shadow: 0 0 22px rgba(192, 132, 252, 0.18);
+}
+
+.site-preloader-caption {
+  color: rgba(255, 255, 255, 0.63);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+@keyframes loader-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes preloader-orbit {
+  to { transform: rotate(360deg) scale(1.04); }
+}
+
+@keyframes preloader-appear {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-preloader::before,
+  .site-preloader::after,
+  .site-preloader-content,
+  .site-preloader-spinner,
+  .loading-spinner {
+    animation: none;
+  }
+
+  .site-preloader {
+    transition: none;
+  }
+}

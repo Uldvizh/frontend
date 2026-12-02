@@ -4,7 +4,7 @@ import './HeroCarousel.css';
 export interface SlideData {
     id: number;
     image: string;
-    title: string;
+    title?: string;
 }
 
 interface HeroCarouselProps {
@@ -55,45 +55,46 @@ const HeroCarousel = ({ slides }: HeroCarouselProps) => {
     if (slides.length === 0) return null;
 
     return (
-        <div className="hero-carousel-container">
-            <div className="hero-carousel-track">
-                {slides.map((slide, index) => (
-                    <div className={`hero-slide ${getSlideClass(index)}`} key={slide.id}>
-                        <img 
-                            className="slide-image" 
-                            src={slide.image} 
-                            alt={slide.title} 
-                            loading={index === 0 ? "eager" : "lazy"}
-                            style={{ transform: 'scale(1)', transition: 'none' }} // <-- Отключает увеличение
-                        />
-                        <div className="slide-overlay" />
-                        
-                        <div className="slide-content">
-                            <h2 className="slide-title">{slide.title}</h2>
+        <div className="hero-carousel-stage">
+            <div className="hero-carousel-container">
+                <div className="hero-carousel-track">
+                    {slides.map((slide, index) => (
+                        <div className={`hero-slide ${getSlideClass(index)}`} key={slide.id}>
+                            <img
+                                className="slide-image"
+                                src={slide.image}
+                                alt={slide.title ?? ''}
+                                loading={index === 0 ? "eager" : "lazy"}
+                            />
+                            <div className="slide-overlay" />
+
+                            <div className="slide-content">
+                                {slide.title && <h2 className="slide-title">{slide.title}</h2>}
+                            </div>
+
+                            {index === currentIndex && (
+                                <div className="slide-progress-bar" />
+                            )}
                         </div>
+                    ))}
+                </div>
 
-                        {index === currentIndex && (
-                            <div className="slide-progress-bar" />
-                        )}
-                    </div>
-                ))}
-            </div>
+                <button className="carousel-control prev" onClick={prevSlide} aria-label="Назад">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                </button>
+                <button className="carousel-control next" onClick={nextSlide} aria-label="Вперёд">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
 
-            <button className="carousel-control prev" onClick={prevSlide} aria-label="Назад">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-            </button>
-            <button className="carousel-control next" onClick={nextSlide} aria-label="Вперёд">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
-
-            <div className="carousel-dots">
-                {slides.map((_, index) => (
-                    <button
-                        key={index}
-                        className={`dot ${index === currentIndex ? 'active' : ''}`}
-                        onClick={() => handleSlideChange(index, index > currentIndex ? 'next' : 'prev')}
-                    />
-                ))}
+                <div className="carousel-dots">
+                    {slides.map((_, index) => (
+                        <button
+                            key={index}
+                            className={`dot ${index === currentIndex ? 'active' : ''}`}
+                            onClick={() => handleSlideChange(index, index > currentIndex ? 'next' : 'prev')}
+                        />
+                    ))}
+                </div>
             </div>
         </div>
     );

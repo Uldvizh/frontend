@@ -1,10 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useLanguage } from '../../context/LanguageContext';
 import './Header.css';
 
 const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
-  const {Lang } = useLanguage();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -22,7 +20,7 @@ const Header = () => {
         <div className="header-left">
           <div className="logo-wrapper">
             <div className="logo">
-              <span className="logo-text">{Lang.header.logo}</span>
+              <span className="logo-text">УлДвиж</span>
             </div>
           </div>
         </div>

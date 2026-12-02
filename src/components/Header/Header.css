@@ -30,11 +30,12 @@
 }
 
 .background-canvas {
-  width: 100vw;
-  height: 98svh;
+  position: relative;
+  width: 100%;
+  height: min(96svh, calc(100vw * 5 / 8));
   display: flex;
   justify-content: center;
-  align-items: end;
+  align-items: stretch;
   flex-wrap: nowrap;
   overflow: hidden;
 }
