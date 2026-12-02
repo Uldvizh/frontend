@@ -1,8 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import './Header.css';
 
-const Header = () => {
+interface HeaderProps {
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
+}
+
+const Header = ({ searchQuery, onSearchChange }: HeaderProps) => {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchToggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -13,6 +21,15 @@ const Header = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    onSearchChange('');
+    searchToggleRef.current?.focus();
+  };
 
   return (
     <header className={`header ${isScrolled ? 'header-collapsed' : 'header-expanded'}`}>
@@ -26,7 +43,54 @@ const Header = () => {
         </div>
 
         <div className="header-right">
-          
+          <div
+            className={`header-search-field ${searchOpen ? 'open' : ''}`}
+            aria-hidden={!searchOpen}
+          >
+              <input
+                ref={searchInputRef}
+                id="header-search-input"
+                type="search"
+                value={searchQuery}
+                disabled={!searchOpen}
+                onChange={event => onSearchChange(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === 'Escape') closeSearch();
+                }}
+                aria-label="Поиск по мероприятиям"
+                placeholder="Найти мероприятие..."
+              />
+              {searchQuery && (
+                <button
+                  className="header-search-clear"
+                  type="button"
+                  aria-label="Очистить поиск"
+                  disabled={!searchOpen}
+                  onClick={() => {
+                    onSearchChange('');
+                    searchInputRef.current?.focus();
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="m6 6 12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              )}
+          </div>
+          <button
+            ref={searchToggleRef}
+            className={`header-search-toggle ${searchOpen ? 'active' : ''}`}
+            type="button"
+            aria-label={searchOpen ? 'Закрыть поиск' : 'Открыть поиск'}
+            aria-expanded={searchOpen}
+            aria-controls="header-search-input"
+            onClick={() => searchOpen ? closeSearch() : setSearchOpen(true)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.3" />
+              <path d="m15.4 15.4 4.1 4.1" />
+            </svg>
+          </button>
         </div>
       </div>
     </header>

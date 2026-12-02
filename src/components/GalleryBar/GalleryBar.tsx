@@ -139,7 +139,7 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
   );
 };
 
-const GalleryBar = () => {
+const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [events, setEvents] = useState<DisplayCard[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<DisplayCard | null>(null);
@@ -212,9 +212,14 @@ const GalleryBar = () => {
   }, [events]);
 
   const filteredCards = useMemo(() => {
-    const matchingEvents = selectedTypes.length > 0
-      ? events.filter(card => selectedTypes.includes(card.typeKey))
-      : events;
+    const query = searchQuery.trim().toLocaleLowerCase('ru-RU');
+    const matchingEvents = events.filter(card => {
+      const matchesCategory = selectedTypes.length === 0 || selectedTypes.includes(card.typeKey);
+      const searchableText = [card.name, card.typeName, card.date, card.address]
+        .join(' ')
+        .toLocaleLowerCase('ru-RU');
+      return matchesCategory && (!query || searchableText.includes(query));
+    });
     const sortBy = sortOption.startsWith('date-')
       ? 'startDate'
       : sortOption.startsWith('age-')
@@ -228,7 +233,7 @@ const GalleryBar = () => {
       if (aValue === bValue) return 0;
       return (aValue < bValue ? -1 : 1) * direction;
     });
-  }, [events, selectedTypes, sortOption]);
+  }, [events, searchQuery, selectedTypes, sortOption]);
 
   const pauseAutoScroll = () => setAutoScrollPaused(true);
   const retryLoadEvents = () => {
@@ -354,7 +359,11 @@ const GalleryBar = () => {
 
       {filteredCards.length === 0 ? (
         <div className="no-events-message">
-          <p>Нет мероприятий в выбранных категориях</p>
+          <p>
+            {searchQuery.trim()
+              ? `По запросу «${searchQuery.trim()}» ничего не найдено`
+              : 'Нет мероприятий в выбранных категориях'}
+          </p>
         </div>
       ) : (
         filteredCards.map((card) => (

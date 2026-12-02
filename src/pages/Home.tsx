@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Header from "./../components/Header/Header";
 import GalleryBar from "../components/GalleryBar/GalleryBar";
 import HeroCarousel, { type SlideData } from "../components/HeroCarousel/HeroCarousel";
@@ -6,6 +7,18 @@ import slide2 from './../assets/slide2.png';
 import slide3 from './../assets/slide3.png';
 
 const Home = () => {
+  const [searchQuery, setSearchQuery] = useState("");
+  const handleSearchChange = (query: string) => {
+    if (!searchQuery.trim() && query.trim()) {
+      const gallery = document.getElementById("main2");
+      if (gallery && gallery.getBoundingClientRect().top > 0) {
+        const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+        gallery.scrollIntoView({ behavior, block: "start" });
+      }
+    }
+
+    setSearchQuery(query);
+  };
   const heroSlides: SlideData[] = [
     {
       id: 1,
@@ -39,14 +52,14 @@ const Home = () => {
       </svg>
 
       <main className="main" id="main1">
-        <Header />
+        <Header searchQuery={searchQuery} onSearchChange={handleSearchChange} />
         <div className="background-canvas">
           <HeroCarousel slides={heroSlides} />
         </div>
       </main>
 
       <main className="main" id="main2">
-        <GalleryBar />
+        <GalleryBar searchQuery={searchQuery} />
       </main>
     </div>
   );
