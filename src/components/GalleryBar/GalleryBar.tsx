@@ -1,6 +1,7 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import './GalleryBar.css';
 import defPic from './../../assets/background.png';
+import EventDetailsModal from '../EventDetailsModal/EventDetailsModal';
 
 interface BackendEvent {
   id?: number | string | null;
@@ -32,6 +33,12 @@ const knownTypeLabels: Record<string, string> = {
   стендап: 'стендапы',
   фестиваль: 'фестивали',
   концерт: 'концерты',
+};
+
+const cardTypeLabels: Record<string, string> = {
+  стендап: 'Стендап',
+  фестиваль: 'Фестиваль',
+  концерт: 'Концерт',
 };
 
 const inferTypeFromTitle = (title: string) => {
@@ -73,12 +80,27 @@ const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
     };
   });
 
-const Card = ({ card }: { card: DisplayCard }) => {
+const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayCard) => void }) => {
   const [imgError, setImgError] = useState(false);
-  const typeCard = knownTypeLabels[card.typeKey] || card.typeName;
+  const typeCard = cardTypeLabels[card.typeKey] || card.typeName;
 
   return (
-    <div className="card">
+    <div
+      className="card"
+      role="button"
+      tabIndex={0}
+      aria-label={`Подробнее о мероприятии: ${card.name}`}
+      onClick={(event) => {
+        event.currentTarget.focus();
+        onSelect(card);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onSelect(card);
+        }
+      }}
+    >
       <img
         className="card-image"
         src={imgError ? defPic : card.img}
@@ -101,7 +123,13 @@ const Card = ({ card }: { card: DisplayCard }) => {
         <h3 className="card-title">{card.name}</h3>
         <div className="card-meta">
           <span className="card-meta-item">{card.date}</span>
-          <span className="card-meta-item">{card.address}</span>
+          <span className="card-meta-item card-address">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" />
+              <circle cx="12" cy="10" r="2.3" />
+            </svg>
+            <span>{card.address}</span>
+          </span>
           <span className="card-price-button">
             {card.price === 0 ? 'Бесплатно' : card.price === -1 ? 'Свободный взнос' : `${card.price}₽`}
           </span>
@@ -114,6 +142,7 @@ const Card = ({ card }: { card: DisplayCard }) => {
 const GalleryBar = () => {
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [events, setEvents] = useState<DisplayCard[]>([]);
+  const [selectedEvent, setSelectedEvent] = useState<DisplayCard | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -121,6 +150,7 @@ const GalleryBar = () => {
   const [autoScrollPaused, setAutoScrollPaused] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('date-asc');
   const filterListRef = useRef<HTMLDivElement>(null);
+  const closeEventDetails = useCallback(() => setSelectedEvent(null), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -328,8 +358,11 @@ const GalleryBar = () => {
         </div>
       ) : (
         filteredCards.map((card) => (
-          <Card key={card.id} card={card} />
+          <Card key={card.id} card={card} onSelect={setSelectedEvent} />
         ))
+      )}
+      {selectedEvent && (
+        <EventDetailsModal event={selectedEvent} onClose={closeEventDetails} />
       )}
     </div>
   );
