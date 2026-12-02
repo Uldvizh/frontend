@@ -16,6 +16,21 @@
   grid-column: 1 / -1;
 }
 
+.gallery-card-columns {
+  display: grid;
+  grid-column: 1 / -1;
+  align-items: start;
+  gap: 1.6cqh;
+  min-width: 0;
+}
+
+.gallery-card-column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.6cqh;
+}
+
 .gallery-toolbar {
   display: flex;
   align-items: center;

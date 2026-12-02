@@ -49,6 +49,13 @@ const inferTypeFromTitle = (title: string) => {
 const isBackendEvent = (value: unknown): value is BackendEvent =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const getColumnCount = () => {
+  if (typeof window === 'undefined') return 3;
+  if (window.innerWidth <= 640) return 1;
+  if (window.innerWidth <= 1024) return 2;
+  return 3;
+};
+
 const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
   data.filter(isBackendEvent).map((event, index) => {
     const title = typeof event.title === 'string' ? event.title.trim() || 'Мероприятие' : 'Мероприятие';
@@ -149,6 +156,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [autoScrollPaused, setAutoScrollPaused] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('date-asc');
+  const [columnCount, setColumnCount] = useState(getColumnCount);
   const filterListRef = useRef<HTMLDivElement>(null);
   const closeEventDetails = useCallback(() => setSelectedEvent(null), []);
 
@@ -177,6 +185,12 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
       cancelled = true;
     };
   }, [reloadKey]);
+
+  useEffect(() => {
+    const updateColumnCount = () => setColumnCount(getColumnCount());
+    window.addEventListener('resize', updateColumnCount, { passive: true });
+    return () => window.removeEventListener('resize', updateColumnCount);
+  }, []);
 
   useEffect(() => {
     const list = filterListRef.current;
@@ -234,6 +248,14 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
       return (aValue < bValue ? -1 : 1) * direction;
     });
   }, [events, searchQuery, selectedTypes, sortOption]);
+
+  const cardColumns = useMemo(() => {
+    const columns: DisplayCard[][] = Array.from({ length: columnCount }, () => []);
+    filteredCards.forEach((card, index) => {
+      columns[index % columnCount].push(card);
+    });
+    return columns;
+  }, [filteredCards, columnCount]);
 
   const pauseAutoScroll = () => setAutoScrollPaused(true);
   const retryLoadEvents = () => {
@@ -366,9 +388,18 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
           </p>
         </div>
       ) : (
-        filteredCards.map((card) => (
-          <Card key={card.id} card={card} onSelect={setSelectedEvent} />
-        ))
+        <div
+          className="gallery-card-columns"
+          style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))` }}
+        >
+          {cardColumns.map((column, columnIndex) => (
+            <div className="gallery-card-column" key={columnIndex}>
+              {column.map(card => (
+                <Card key={card.id} card={card} onSelect={setSelectedEvent} />
+              ))}
+            </div>
+          ))}
+        </div>
       )}
       {selectedEvent && (
         <EventDetailsModal event={selectedEvent} onClose={closeEventDetails} />

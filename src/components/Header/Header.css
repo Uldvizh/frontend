@@ -32,6 +32,7 @@
 .background-canvas {
   position: relative;
   width: 100%;
+  margin-top: clamp(2rem, 5vh, 4rem);
   height: min(96svh, calc(100vw * 5 / 8));
   display: flex;
   justify-content: center;
