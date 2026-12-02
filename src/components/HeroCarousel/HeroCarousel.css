@@ -2,25 +2,56 @@
     position: relative;
     isolation: isolate;
     display: flex;
-    align-items: stretch;
+    align-items: center;
     justify-content: center;
     width: 100%;
     height: 100%;
 }
 
+.hero-carousel-backdrop {
+    position: absolute;
+    z-index: 0;
+    inset: -8%;
+    overflow: hidden;
+    opacity: 0.62;
+    filter: blur(38px) brightness(0.55) saturate(0.8);
+    transform: scaleY(-1) scale(1.12);
+    pointer-events: none;
+}
+
+.hero-carousel-backdrop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.hero-carousel-backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.68),
+        rgba(0, 0, 0, 0.12) 48%,
+        rgba(0, 0, 0, 0.72)
+    );
+}
+
 .hero-carousel-container {
     position: relative;
     z-index: 1;
-    width: 100%;
-    height: 100%;
-    margin: 0;
+    width: min(92%, 1500px);
+    margin: 0 auto;
+    border-radius: 5cqh;
     overflow: hidden;
+    box-shadow: 0 2cqh 5cqh rgba(0, 0, 0, 0.5);
 }
 
 .hero-carousel-track {
     position: relative;
     width: 100%;
-    height: 100%;
+    aspect-ratio: 16 / 9; /* Широкоформатный hero-блок */
     background: #0b0a0f;
 }
 
@@ -190,7 +221,8 @@
 }
 
 @media (max-width: 768px) {
-    .background-canvas { height: min(82svh, calc(100vw * 5 / 8)); }
+    .hero-carousel-container { width: 100%; border-radius: 0; }
+    .hero-carousel-track { aspect-ratio: 4 / 3; }
     .carousel-control { width: 40px; height: 40px; }
     .carousel-control.prev { left: 1rem; }
     .carousel-control.next { right: 1rem; }
