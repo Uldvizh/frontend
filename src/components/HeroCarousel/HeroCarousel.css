@@ -62,7 +62,6 @@
     inset: 0;
     overflow: hidden;
     transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
-    will-change: transform, opacity;
 }
 
 .hero-slide.active {
@@ -223,7 +222,7 @@
 
 @media (max-width: 768px) {
     .hero-carousel-container { width: 100%; border-radius: 0; }
-    .hero-carousel-track { aspect-ratio: 4 / 3; }
+    .hero-carousel-track { aspect-ratio: 16 / 9; }
     .carousel-control { width: 40px; height: 40px; }
     .carousel-control.prev { left: 1rem; }
     .carousel-control.next { right: 1rem; }

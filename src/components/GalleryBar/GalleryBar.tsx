@@ -113,6 +113,7 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
         src={imgError ? defPic : card.img}
         alt={card.name}
         loading="lazy"
+        decoding="async"
         onError={() => setImgError(true)}
       />
       <div className="card-overlay" />

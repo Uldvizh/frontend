@@ -586,11 +586,16 @@
 
 @media (max-width: 640px) {
   .gallery-cards-canvas { grid-template-columns: minmax(0, 1fr); }
-  .gallery-toolbar { align-items: flex-start; }
-  .sort-control { align-items: flex-start; flex-direction: column; gap: 0.35rem; }
-  .sort-control select { max-width: 55vw; padding: 0.6rem 1.8rem 0.6rem 0.8rem; }
+  .gallery-toolbar { align-items: center; flex-wrap: wrap; }
+  .sort-control { flex: 1 1 8rem; align-items: flex-start; flex-direction: column; gap: 0.35rem; min-width: 0; }
+  .sort-control select { width: 100%; max-width: 100%; padding: 0.6rem 1.8rem 0.6rem 0.8rem; }
   .category-filter-list { gap: 0.55rem; }
   .category-chip { padding: 0.6rem 0.85rem; font-size: 0.9rem; }
+  .card-badge,
+  .card-price-button {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
   .card-skeleton-grid { grid-template-columns: 1fr; }
   .event-card-skeleton { min-height: 220px; }
 }

@@ -98,6 +98,10 @@
   left: clamp(18px, 5vw, 56px);
   display: grid;
   gap: 12px;
+  max-height: calc(100% - 5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .event-modal-glass {
@@ -271,6 +275,8 @@
   .event-modal-glass {
     padding: 20px 18px;
     border-radius: 19px;
+    backdrop-filter: blur(16px) saturate(145%);
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
   }
 
   .event-modal-badges {

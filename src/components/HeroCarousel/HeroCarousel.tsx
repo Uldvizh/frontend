@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import './HeroCarousel.css';
 
 export interface SlideData {
@@ -39,10 +39,17 @@ const HeroCarousel = ({ slides }: HeroCarouselProps) => {
         handleSlideChange(newIndex, 'prev');
     }, [currentIndex, slides.length, handleSlideChange]);
 
+    const nextSlideRef = useRef(nextSlide);
+
     useEffect(() => {
-        const timer = setInterval(nextSlide, AUTO_PLAY_DELAY);
-        return () => clearInterval(timer);
+        nextSlideRef.current = nextSlide;
     }, [nextSlide]);
+
+    useEffect(() => {
+        if (slides.length < 2) return;
+        const timer = window.setInterval(() => nextSlideRef.current(), AUTO_PLAY_DELAY);
+        return () => clearInterval(timer);
+    }, [slides.length]);
 
     const getSlideClass = (index: number) => {
         if (index === currentIndex) return 'active';
@@ -65,6 +72,8 @@ const HeroCarousel = ({ slides }: HeroCarouselProps) => {
                                 src={slide.image}
                                 alt={slide.title ?? ''}
                                 loading={index === 0 ? "eager" : "lazy"}
+                                fetchPriority={index === 0 ? 'high' : 'low'}
+                                decoding="async"
                             />
                             <div className="slide-overlay" />
 
