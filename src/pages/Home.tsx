@@ -2,6 +2,7 @@ import { useState } from "react";
 import Header from "./../components/Header/Header";
 import GalleryBar from "../components/GalleryBar/GalleryBar";
 import HeroCarousel, { type SlideData } from "../components/HeroCarousel/HeroCarousel";
+import Footer from "../components/Footer/Footer";
 import slide1 from './../assets/slide1.png';
 import slide2 from './../assets/slide2.png';
 import slide3 from './../assets/slide3.png';
@@ -61,6 +62,7 @@ const Home = () => {
       <main className="main" id="main2">
         <GalleryBar searchQuery={searchQuery} />
       </main>
+      <Footer />
     </div>
   );
 };
