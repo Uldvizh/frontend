@@ -11,6 +11,7 @@ interface BackendEvent {
   start_date?: string | null;
   address?: string | null;
   price?: number | null;
+  warning?: string | null;
   image_url?: string | null;
   description?: string | null;
   source?: string | null;
@@ -29,6 +30,8 @@ interface DisplayCard {
   startDate: number;
   address: string;
   price: number;
+  warning: string;
+  aspectRatio: string;
   img: string;
   description: string;
   source: string;
@@ -36,6 +39,8 @@ interface DisplayCard {
 }
 
 type SortOption = 'date-asc' | 'date-desc' | 'age-asc' | 'age-desc' | 'price-asc' | 'price-desc';
+
+const cardAspectRatios = ['0.9 / 1', '1.08 / 1', '0.94 / 1', '1.12 / 1', '1 / 1'];
 
 const knownTypeLabels: Record<string, string> = {
   стендап: 'стендапы',
@@ -64,6 +69,13 @@ const getColumnCount = () => {
   return 3;
 };
 
+const getDateInputValue = (timestamp: number) => {
+  const date = new Date(timestamp);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
 const getSafeSourceUrl = (value: string | null | undefined) => {
   if (!value) return '';
 
@@ -90,6 +102,7 @@ const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
       minute: '2-digit'
     }) : 'Дата уточняется';
     const address = typeof event.address === 'string' ? event.address.trim() : '';
+    const warning = typeof event.warning === 'string' ? event.warning.trim() : '';
     const imageUrl = typeof event.image_url === 'string' ? event.image_url.trim() : '';
     const description = typeof event.description === 'string' ? event.description.trim() : '';
     const sourceOption = [
@@ -107,6 +120,8 @@ const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
       startDate,
       address: address || 'Адрес уточняется',
       price: typeof event.price === 'number' && Number.isFinite(event.price) ? event.price : 0,
+      warning,
+      aspectRatio: cardAspectRatios[index % cardAspectRatios.length],
       img: imageUrl || defPic,
       description: description || 'Описание не указано',
       source: sourceOption?.label?.trim() ?? '',
@@ -121,6 +136,7 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
   return (
     <div
       className="card"
+      style={{ aspectRatio: card.aspectRatio }}
       role="button"
       tabIndex={0}
       aria-label={`Подробнее о мероприятии: ${card.name}`}
@@ -135,6 +151,7 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
         }
       }}
     >
+
       <img
         className="card-image"
         src={imgError ? defPic : card.img}
@@ -155,26 +172,9 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
             {card.minAge}+
           </div>
         </div>
-        {card.source && (
-          card.sourceUrl ? (
-            <a
-              className="card-badge card-source-badge"
-              href={card.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Источник: ${card.source} (откроется в новой вкладке)`}
-              onClick={(clickEvent) => clickEvent.stopPropagation()}
-              onKeyDown={(keyboardEvent) => keyboardEvent.stopPropagation()}
-            >
-              {card.source}
-            </a>
-          ) : (
-            <span className="card-badge card-source-badge">{card.source}</span>
-          )
-        )}
       </div>
       <div className="card-content">
-        
+
         <h3 className="card-title">{card.name}</h3>
         <div className="card-meta">
           <span className="card-meta-item">{card.date}</span>
@@ -204,8 +204,14 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [autoScrollPaused, setAutoScrollPaused] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('date-asc');
+  const [priceFrom, setPriceFrom] = useState('');
+  const [priceTo, setPriceTo] = useState('');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [columnCount, setColumnCount] = useState(getColumnCount);
   const filterListRef = useRef<HTMLDivElement>(null);
+  const sortMenuRef = useRef<HTMLDivElement>(null);
+  const sortMenuButtonRef = useRef<HTMLButtonElement>(null);
   const closeEventDetails = useCallback(() => setSelectedEvent(null), []);
 
   useEffect(() => {
@@ -239,6 +245,19 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     window.addEventListener('resize', updateColumnCount, { passive: true });
     return () => window.removeEventListener('resize', updateColumnCount);
   }, []);
+
+  useEffect(() => {
+    if (!sortMenuOpen) return;
+
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Node && !sortMenuRef.current?.contains(event.target)) {
+        setSortMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, [sortMenuOpen]);
 
   useEffect(() => {
     const list = filterListRef.current;
@@ -275,12 +294,23 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
 
   const filteredCards = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase('ru-RU');
+    const minimumPrice = priceFrom === '' ? null : Number(priceFrom);
+    const maximumPrice = priceTo === '' ? null : Number(priceTo);
     const matchingEvents = events.filter(card => {
       const matchesCategory = selectedTypes.length === 0 || selectedTypes.includes(card.typeKey);
       const searchableText = [card.name, card.typeName, card.date, card.address]
         .join(' ')
         .toLocaleLowerCase('ru-RU');
-      return matchesCategory && (!query || searchableText.includes(query));
+      const matchesPrice = (minimumPrice === null && maximumPrice === null)
+        || (card.price >= 0
+          && (minimumPrice === null || card.price >= minimumPrice)
+          && (maximumPrice === null || card.price <= maximumPrice));
+      const matchesDate = !selectedDate
+        || (Number.isFinite(card.startDate) && getDateInputValue(card.startDate) === selectedDate);
+      return matchesCategory
+        && (!query || searchableText.includes(query))
+        && matchesPrice
+        && matchesDate;
     });
     const sortBy = sortOption.startsWith('date-')
       ? 'startDate'
@@ -295,17 +325,25 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
       if (aValue === bValue) return 0;
       return (aValue < bValue ? -1 : 1) * direction;
     });
-  }, [events, searchQuery, selectedTypes, sortOption]);
+  }, [events, searchQuery, selectedTypes, sortOption, priceFrom, priceTo, selectedDate]);
 
   const cardColumns = useMemo(() => {
     const columns: DisplayCard[][] = Array.from({ length: columnCount }, () => []);
     filteredCards.forEach((card, index) => {
-      columns[index % columnCount].push(card);
+      const columnIndex = Math.floor(index * columnCount / filteredCards.length);
+      columns[columnIndex].push(card);
     });
     return columns;
   }, [filteredCards, columnCount]);
 
   const pauseAutoScroll = () => setAutoScrollPaused(true);
+  const clearFilters = () => {
+    setSelectedTypes([]);
+    setPriceFrom('');
+    setPriceTo('');
+    setSelectedDate('');
+  };
+  const hasActiveFilters = selectedTypes.length > 0 || priceFrom !== '' || priceTo !== '' || selectedDate !== '';
   const retryLoadEvents = () => {
     setError(null);
     setIsLoading(true);
@@ -368,17 +406,89 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
           {selectedTypes.length > 0 && <span className="filter-count">{selectedTypes.length}</span>}
         </button>
 
-        <label className="sort-control">
-          <span>Сортировка</span>
-          <select value={sortOption} onChange={event => setSortOption(event.target.value as SortOption)}>
-            <option value="date-asc">Сначала ближайшие</option>
-            <option value="date-desc">Сначала дальние</option>
-            <option value="age-asc">По возрасту: младше</option>
-            <option value="age-desc">По возрасту: старше</option>
-            <option value="price-asc">По цене: дешевле</option>
-            <option value="price-desc">По цене: дороже</option>
-          </select>
-        </label>
+        <div
+          ref={sortMenuRef}
+          className="sort-dropdown"
+          onKeyDown={event => {
+            if (event.key === 'Escape' && sortMenuOpen) {
+              event.stopPropagation();
+              setSortMenuOpen(false);
+              sortMenuButtonRef.current?.focus();
+            }
+          }}
+        >
+          <button
+            ref={sortMenuButtonRef}
+            id="event-sort-toggle"
+            className="sort-dropdown-toggle"
+            type="button"
+            aria-expanded={sortMenuOpen}
+            aria-controls="event-sort-menu"
+            onClick={() => setSortMenuOpen(open => !open)}
+          >
+            <span>Сортировка</span>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m7 10 5 5 5-5" />
+            </svg>
+          </button>
+          <div
+            id="event-sort-menu"
+            className="sort-dropdown-panel"
+            aria-labelledby="event-sort-toggle"
+            hidden={!sortMenuOpen}
+          >
+            <label className="sort-control">
+              <span>Порядок</span>
+              <select value={sortOption} onChange={event => setSortOption(event.target.value as SortOption)}>
+                <option value="date-asc">Сначала ближайшие</option>
+                <option value="date-desc">Сначала дальние</option>
+                <option value="age-asc">По возрасту: младше</option>
+                <option value="age-desc">По возрасту: старше</option>
+                <option value="price-asc">По цене: дешевле</option>
+                <option value="price-desc">По цене: дороже</option>
+              </select>
+            </label>
+            <fieldset className="price-range-control">
+              <legend>Цена, ₽</legend>
+              <div className="price-range-inputs">
+                <input
+                  type="number"
+                  min="0"
+                  max={priceTo || undefined}
+                  step="any"
+                  value={priceFrom}
+                  onChange={event => setPriceFrom(event.target.value)}
+                  placeholder="от"
+                  aria-label="Цена от"
+                />
+                <span aria-hidden="true">–</span>
+                <input
+                  type="number"
+                  min={priceFrom || '0'}
+                  step="any"
+                  value={priceTo}
+                  onChange={event => setPriceTo(event.target.value)}
+                  placeholder="до"
+                  aria-label="Цена до"
+                />
+              </div>
+            </fieldset>
+            <label className="date-filter-control">
+              <span>Дата</span>
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={event => setSelectedDate(event.target.value)}
+                aria-label="Фильтр по дате"
+              />
+            </label>
+            {hasActiveFilters && (
+              <button className="clear-filters-button" type="button" onClick={clearFilters}>
+                Сбросить фильтры
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       <div
@@ -431,8 +541,12 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
         <div className="no-events-message">
           <p>
             {searchQuery.trim()
-              ? `По запросу «${searchQuery.trim()}» ничего не найдено`
-              : 'Нет мероприятий в выбранных категориях'}
+              ? hasActiveFilters
+                ? `По запросу «${searchQuery.trim()}» не найдено мероприятий с выбранными фильтрами`
+                : `По запросу «${searchQuery.trim()}» ничего не найдено`
+              : hasActiveFilters
+                ? 'Нет мероприятий, подходящих под выбранные фильтры'
+                : 'Нет мероприятий в выбранных категориях'}
           </p>
         </div>
       ) : (

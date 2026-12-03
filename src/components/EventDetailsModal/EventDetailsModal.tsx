@@ -9,6 +9,7 @@ interface EventDetails {
   date: string;
   address: string;
   price: number;
+  warning: string;
   img: string;
   description: string;
   source: string;
@@ -139,6 +140,15 @@ const EventDetailsModal = ({ event, onClose }: EventDetailsModalProps) => {
               )}
             </div>
             <h2 id="event-modal-title">{event.name}</h2>
+            {event.warning && (
+              <div className="event-modal-warning" role="note">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 3.5 2.8 20h18.4L12 3.5Z" />
+                  <path d="M12 9v5m0 3h.01" />
+                </svg>
+                <span>{event.warning}</span>
+              </div>
+            )}
             <div className="event-modal-details">
               <div className="event-modal-detail">
                 <span className="event-modal-detail-icon" aria-hidden="true">
