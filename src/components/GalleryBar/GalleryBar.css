@@ -477,13 +477,35 @@
 
 .card-badges-container {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
+  justify-content: space-between;
   position: absolute;
   top: 2.5cqh;
+  left: 2.5cqh;
   right: 2.5cqh;
-  gap: 8px;
   z-index: 2;
+}
+
+.badges-leftside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.card-source-badge {
+  max-width: 45%;
+  overflow: hidden;
+  color: #fff;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-source-badge[href]:hover {
+  color: #fff;
+  border-color: rgba(235, 208, 255, 0.75);
+  background: rgba(129, 78, 165, 0.78);
 }
 
 .card-badge {
