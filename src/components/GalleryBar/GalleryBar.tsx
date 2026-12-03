@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import './GalleryBar.css';
 import defPic from './../../assets/background.png';
 import EventDetailsModal from '../EventDetailsModal/EventDetailsModal';
+import { source } from 'framer-motion/client';
 
 interface BackendEvent {
   id?: number | string | null;
@@ -15,8 +16,6 @@ interface BackendEvent {
   description?: string | null;
   source?: string | null;
   source_url?: string | null;
-  source2?: string | null;
-  source2_url?: string | null;
 }
 
 interface DisplayCard {
@@ -32,7 +31,7 @@ interface DisplayCard {
   img: string;
   description: string;
   source: string;
-  sourceUrl: string;
+  source_url: string;
 }
 
 type SortOption = 'date-asc' | 'date-desc' | 'age-asc' | 'age-desc' | 'price-asc' | 'price-desc';
@@ -64,17 +63,6 @@ const getColumnCount = () => {
   return 3;
 };
 
-const getSafeSourceUrl = (value: string | null | undefined) => {
-  if (!value) return '';
-
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
-  } catch {
-    return '';
-  }
-};
-
 const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
   data.filter(isBackendEvent).map((event, index) => {
     const title = typeof event.title === 'string' ? event.title.trim() || 'Мероприятие' : 'Мероприятие';
@@ -92,10 +80,6 @@ const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
     const address = typeof event.address === 'string' ? event.address.trim() : '';
     const imageUrl = typeof event.image_url === 'string' ? event.image_url.trim() : '';
     const description = typeof event.description === 'string' ? event.description.trim() : '';
-    const sourceOption = [
-      { label: event.source, url: event.source_url },
-      { label: event.source2, url: event.source2_url },
-    ].find((option) => typeof option.label === 'string' && option.label.trim());
 
     return {
       id: String(event.id ?? `event-${index}`),
@@ -109,8 +93,9 @@ const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
       price: typeof event.price === 'number' && Number.isFinite(event.price) ? event.price : 0,
       img: imageUrl || defPic,
       description: description || 'Описание не указано',
-      source: sourceOption?.label?.trim() ?? '',
-      sourceUrl: getSafeSourceUrl(sourceOption?.url),
+      source: event.source || ' ',
+      source_url: event.source_url || ' ',
+
     };
   });
 
@@ -145,7 +130,8 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
       />
       <div className="card-overlay" />
       <div className="card-badges-container">
-        {typeCard && (
+        <div className="badges-leftside">
+          {typeCard && (
           <div className="card-badge card-badge-type">
             {typeCard}
           </div>
@@ -153,8 +139,12 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
         <div className={`card-badge ${card.minAge === 18 ? 'redlabel' : ''}`}>
           {card.minAge}+
         </div>
+        
+        </div>
+        <a href="source_url">{source}</a>
       </div>
       <div className="card-content">
+        
         <h3 className="card-title">{card.name}</h3>
         <div className="card-meta">
           <span className="card-meta-item">{card.date}</span>
