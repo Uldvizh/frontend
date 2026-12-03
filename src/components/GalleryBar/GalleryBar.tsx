@@ -212,7 +212,18 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   const filterListRef = useRef<HTMLDivElement>(null);
   const sortMenuRef = useRef<HTMLDivElement>(null);
   const sortMenuButtonRef = useRef<HTMLButtonElement>(null);
-  const closeEventDetails = useCallback(() => setSelectedEvent(null), []);
+  const openEventDetails = useCallback((card: DisplayCard) => {
+    const previousHistoryState = window.history.state;
+    const modalHistoryState = typeof previousHistoryState === 'object' && previousHistoryState !== null
+      ? { ...previousHistoryState, eventDetailsModal: true }
+      : { eventDetailsModal: true };
+    window.history.pushState(modalHistoryState, '', window.location.href);
+    setSelectedEvent(card);
+  }, []);
+  const closeEventDetails = useCallback(() => {
+    if (window.history.state?.eventDetailsModal) window.history.back();
+    setSelectedEvent(null);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -330,8 +341,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   const cardColumns = useMemo(() => {
     const columns: DisplayCard[][] = Array.from({ length: columnCount }, () => []);
     filteredCards.forEach((card, index) => {
-      const columnIndex = Math.floor(index * columnCount / filteredCards.length);
-      columns[columnIndex].push(card);
+      columns[index % columnCount].push(card);
     });
     return columns;
   }, [filteredCards, columnCount]);
@@ -449,7 +459,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
               </select>
             </label>
             <fieldset className="price-range-control">
-              <legend>Цена, ₽</legend>
+              <legend className="price-range-legend">Цена, ₽</legend>
               <div className="price-range-inputs">
                 <input
                   type="number"
@@ -477,6 +487,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
               <span>Дата</span>
               <input
                 type="date"
+                lang="ru"
                 value={selectedDate}
                 onChange={event => setSelectedDate(event.target.value)}
                 aria-label="Фильтр по дате"
@@ -557,7 +568,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
           {cardColumns.map((column, columnIndex) => (
             <div className="gallery-card-column" key={columnIndex}>
               {column.map(card => (
-                <Card key={card.id} card={card} onSelect={setSelectedEvent} />
+                <Card key={card.id} card={card} onSelect={openEventDetails} />
               ))}
             </div>
           ))}

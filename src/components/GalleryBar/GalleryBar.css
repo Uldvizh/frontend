@@ -4,6 +4,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-flow: row;
   align-items: start;
+  align-content: start;
   gap: var(--gallery-gap);
   padding: clamp(1rem, 2cqh, 1.5rem);
   max-width: 170cqh;
@@ -780,7 +781,9 @@
   text-align: center;
   column-span: all;
 }
-
+.price-range-legend{
+  margin-top: 1cqh;
+}
 @media (max-width: 1024px) {
   .gallery-cards-canvas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .card-skeleton-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

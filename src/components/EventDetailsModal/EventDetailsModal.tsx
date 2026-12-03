@@ -34,13 +34,19 @@ const EventDetailsModal = ({ event, onClose }: EventDetailsModalProps) => {
     closeButtonRef.current?.focus();
 
     const handleEscape = (keyboardEvent: globalThis.KeyboardEvent) => {
-      if (keyboardEvent.key === 'Escape') onClose();
+      if (keyboardEvent.key === 'Escape' || keyboardEvent.key === 'ArrowLeft' || keyboardEvent.key === 'ArrowRight') {
+        onClose();
+      }
     };
 
+    const handleBackNavigation = () => onClose();
+
     window.addEventListener('keydown', handleEscape);
+    window.addEventListener('popstate', handleBackNavigation);
 
     return () => {
       window.removeEventListener('keydown', handleEscape);
+      window.removeEventListener('popstate', handleBackNavigation);
       document.body.style.overflow = previousOverflow;
       previousFocus?.focus();
     };
