@@ -121,9 +121,18 @@
 
 .event-modal-badges {
   display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.event-modal-primary-badges {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
 }
 
 .event-modal-type,
@@ -140,6 +149,41 @@
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.event-modal-source {
+  display: inline-flex;
+  max-width: min(45%, 280px);
+  min-height: 28px;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px 11px;
+  border: 1px solid rgba(218, 180, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(99, 60, 128, 0.4);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.event-modal-source[href]:hover {
+  border-color: rgba(235, 208, 255, 0.75);
+  background: rgba(129, 78, 165, 0.58);
+}
+
+.event-modal-source:focus-visible {
+  outline: 2px solid #e6c6ff;
+  outline-offset: 3px;
 }
 
 .event-modal-age {
@@ -170,6 +214,19 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 24px;
+}
+
+.event-modal-description {
+  max-height: min(24vh, 12rem);
+  margin-top: 20px;
+  overflow-y: auto;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  white-space: pre-wrap;
 }
 
 .event-modal-detail {
@@ -281,6 +338,12 @@
 
   .event-modal-badges {
     margin-bottom: 10px;
+  }
+
+  .event-modal-description {
+    max-height: 22vh;
+    margin-top: 14px;
+    font-size: 0.9rem;
   }
 
   .event-modal-glass h2 {

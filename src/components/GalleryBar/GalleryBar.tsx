@@ -12,6 +12,11 @@ interface BackendEvent {
   address?: string | null;
   price?: number | null;
   image_url?: string | null;
+  description?: string | null;
+  source?: string | null;
+  source_url?: string | null;
+  source2?: string | null;
+  source2_url?: string | null;
 }
 
 interface DisplayCard {
@@ -25,6 +30,9 @@ interface DisplayCard {
   address: string;
   price: number;
   img: string;
+  description: string;
+  source: string;
+  sourceUrl: string;
 }
 
 type SortOption = 'date-asc' | 'date-desc' | 'age-asc' | 'age-desc' | 'price-asc' | 'price-desc';
@@ -56,6 +64,17 @@ const getColumnCount = () => {
   return 3;
 };
 
+const getSafeSourceUrl = (value: string | null | undefined) => {
+  if (!value) return '';
+
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+  } catch {
+    return '';
+  }
+};
+
 const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
   data.filter(isBackendEvent).map((event, index) => {
     const title = typeof event.title === 'string' ? event.title.trim() || 'Мероприятие' : 'Мероприятие';
@@ -72,6 +91,11 @@ const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
     }) : 'Дата уточняется';
     const address = typeof event.address === 'string' ? event.address.trim() : '';
     const imageUrl = typeof event.image_url === 'string' ? event.image_url.trim() : '';
+    const description = typeof event.description === 'string' ? event.description.trim() : '';
+    const sourceOption = [
+      { label: event.source, url: event.source_url },
+      { label: event.source2, url: event.source2_url },
+    ].find((option) => typeof option.label === 'string' && option.label.trim());
 
     return {
       id: String(event.id ?? `event-${index}`),
@@ -83,7 +107,10 @@ const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
       startDate,
       address: address || 'Адрес уточняется',
       price: typeof event.price === 'number' && Number.isFinite(event.price) ? event.price : 0,
-      img: imageUrl || defPic
+      img: imageUrl || defPic,
+      description: description || 'Описание не указано',
+      source: sourceOption?.label?.trim() ?? '',
+      sourceUrl: getSafeSourceUrl(sourceOption?.url),
     };
   });
 

@@ -10,6 +10,9 @@ interface EventDetails {
   address: string;
   price: number;
   img: string;
+  description: string;
+  source: string;
+  sourceUrl: string;
 }
 
 interface EventDetailsModalProps {
@@ -113,10 +116,27 @@ const EventDetailsModal = ({ event, onClose }: EventDetailsModalProps) => {
         <div className="event-modal-content">
           <div className="event-modal-glass">
             <div className="event-modal-badges">
-              <span className="event-modal-type">{event.typeName}</span>
-              <span className={`event-modal-age ${event.minAge >= 18 ? 'adult' : ''}`}>
-                {event.minAge}+
-              </span>
+              <div className="event-modal-primary-badges">
+                <span className="event-modal-type">{event.typeName}</span>
+                <span className={`event-modal-age ${event.minAge >= 18 ? 'adult' : ''}`}>
+                  {event.minAge}+
+                </span>
+              </div>
+              {event.source && (
+                event.sourceUrl ? (
+                  <a
+                    className="event-modal-source"
+                    href={event.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Источник: ${event.source} (откроется в новой вкладке)`}
+                  >
+                    {event.source}
+                  </a>
+                ) : (
+                  <span className="event-modal-source">{event.source}</span>
+                )
+              )}
             </div>
             <h2 id="event-modal-title">{event.name}</h2>
             <div className="event-modal-details">
@@ -138,6 +158,9 @@ const EventDetailsModal = ({ event, onClose }: EventDetailsModalProps) => {
                 </span>
                 <span>{event.address}</span>
               </div>
+            </div>
+            <div className="event-modal-description">
+              {event.description}
             </div>
             <div className="event-modal-footer">
               <span className="event-modal-price-label">Стоимость билета</span>
