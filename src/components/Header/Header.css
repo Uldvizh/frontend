@@ -32,8 +32,9 @@
 .background-canvas {
   position: relative;
   width: 100%;
-  margin-top: clamp(2rem, 5vh, 4rem);
-  height: min(96svh, calc(100vw * 5 / 8));
+  margin-top: 7cqh;
+  height: auto;
+  aspect-ratio: 16 / 9;
   display: flex;
   justify-content: center;
   align-items: stretch;
@@ -428,6 +429,12 @@
 }
 
 @media (max-width: 640px) {
+  .background-canvas {
+    margin-top: 7cqh;
+    height: clamp(18rem, 55svh, 30rem);
+    aspect-ratio: auto;
+  }
+
   .header-expanded {
     padding: 0 1rem;
   }

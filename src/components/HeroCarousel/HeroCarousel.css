@@ -5,59 +5,34 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    height: 100svh;
-    margin-top: 2cqh;
-}
-
-.hero-carousel-backdrop {
-    position: absolute;
-    z-index: 0;
-    inset: -8%;
-    overflow: hidden;
-    opacity: 0.62;
-    filter: blur(38px) brightness(0.55) saturate(0.8);
-    transform: scaleY(-1) scale(1.12);
-    pointer-events: none;
-}
-
-.hero-carousel-backdrop img {
-    width: 100%;
     height: 100%;
-    object-fit: cover;
-    object-position: center;
-}
-
-.hero-carousel-backdrop::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-        to bottom,
-        rgba(0, 0, 0, 0.68),
-        rgba(0, 0, 0, 0.12) 48%,
-        rgba(0, 0, 0, 0.72)
-    );
+    min-height: 0;
 }
 
 .hero-carousel-container {
     position: relative;
     z-index: 1;
+    box-sizing: border-box;
     width: 100%;
-    max-width: none;
     margin: 0;
-    border-radius: 0;
+    border: 1px solid rgba(220, 190, 255, 0.24);
+    border-radius: clamp(0.75rem, 1.4vw, 1.5rem);
     overflow: hidden;
-    box-shadow: none;
+    background: #100a18;
+    box-shadow:
+        0 2rem 5rem rgba(0, 0, 0, 0.48),
+        0 0 4rem rgba(124, 58, 237, 0.14);
 }
 
 .hero-carousel-track {
     position: relative;
     width: 100%;
-    aspect-ratio: 16 / 9; /* Широкоформатный hero-блок */
-    background: #0b0a0f;
+    aspect-ratio: 16 / 9;
+    background:
+        radial-gradient(ellipse at 50% 40%, rgba(88, 42, 128, 0.25), transparent 70%),
+        #100a18;
 }
 
-/* --- Магия переходов --- */
 .hero-slide {
     position: absolute;
     inset: 0;
@@ -92,8 +67,8 @@
 .hero-slide.hidden-left { transform: translateX(-30%) scale(0.95); }
 .hero-slide.hidden-right { transform: translateX(30%) scale(0.95); }
 
-/* --- Изображение и Ken Burns эффект --- */
 .slide-image {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -105,19 +80,18 @@
     transform: scale(1.03);
 }
 
-/* .slide-overlay {
+.slide-overlay {
     position: absolute;
     inset: 0;
     background: linear-gradient(
         to right,
-        rgba(0, 0, 0, 0.7) 0%,
-        rgba(0, 0, 0, 0.2) 50%,
-        rgba(0, 0, 0, 0.1) 100%
-    );
+        rgba(12, 7, 20, 0.55) 0%,
+        rgba(12, 7, 20, 0.16) 52%,
+        rgba(12, 7, 20, 0.06) 100%
+    ), linear-gradient(0deg, rgba(12, 7, 20, 0.36), transparent 34%);
     pointer-events: none;
-} */
+}
 
-/* --- Контент --- */
 .slide-content {
     position: absolute;
     bottom: 15%;
@@ -144,12 +118,11 @@
     letter-spacing: -0.02cqh;
 }
 
-/* --- Прогресс-бар --- */
 .slide-progress-bar {
     position: absolute;
     bottom: 0;
     left: 0;
-    height: .4cqh;
+    height: 3px;
     background: linear-gradient(90deg, #8b5cf6, #ec4899);
     z-index: 10;
     animation: progress-fill 5s linear forwards;
@@ -160,18 +133,17 @@
     to { width: 100%; }
 }
 
-/* --- Элементы управления (Glassmorphism) --- */
 .carousel-control {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    width: 5cqh;
-    height: 5cqh;
+    width: clamp(2.5rem, 4vw, 3.5rem);
+    height: clamp(2.5rem, 4vw, 3.5rem);
     border-radius: 50%;
-    border: .1cqh solid rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(1.2cqh);
-    -webkit-backdrop-filter: blur(1.2cqh);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(20, 12, 29, 0.48);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     color: #fff;
     display: flex;
     align-items: center;
@@ -182,29 +154,35 @@
 }
 
 .carousel-control:hover {
-    background: rgba(255, 255, 255, 0.15);
-    border-color: rgba(255, 255, 255, 0.4);
+    background: rgba(139, 92, 246, 0.46);
+    border-color: rgba(255, 255, 255, 0.55);
     transform: translateY(-50%) scale(1.1);
 }
 
-.carousel-control.prev { left: 1.5rem; }
-.carousel-control.next { right: 1.5rem; }
+.carousel-control:focus-visible,
+.dot:focus-visible {
+    outline: 2px solid #e9d5ff;
+    outline-offset: 3px;
+}
+
+.carousel-control.prev { left: clamp(0.75rem, 2vw, 1.5rem); }
+.carousel-control.next { right: clamp(0.75rem, 2vw, 1.5rem); }
 
 .carousel-dots {
     position: absolute;
-    bottom: 1.5rem;
-    right: 1.5rem;
+    bottom: clamp(1rem, 2vw, 1.5rem);
+    right: clamp(1rem, 2vw, 1.5rem);
     display: flex;
-    gap: 0.6rem;
+    gap: 0.5rem;
     z-index: 10;
 }
 
 .dot {
-    width: 1cqh;
-    height: 1cqh;
+    width: 0.55rem;
+    height: 0.55rem;
     border-radius: 50%;
-    border: .1cqh solid rgba(255, 255, 255, 0.4);
-    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.58);
+    background: rgba(255, 255, 255, 0.22);
     cursor: pointer;
     transition: all 0.3s ease;
     padding: 0;
@@ -215,25 +193,82 @@
 }
 
 .dot.active {
-    width: 3.2cqh;
-    border-radius: .5cqh;
-    background: #fff;
-    border-color: #fff;
+    width: 1.8rem;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #c084fc, #f0abfc);
+    border-color: rgba(255, 255, 255, 0.72);
 }
 
 @media (max-width: 768px) {
-    .hero-carousel-container { width: 100%; border-radius: 0; }
-    .hero-carousel-track { aspect-ratio: 16 / 9; }
-    .carousel-control { width: 40px; height: 40px; }
-    .carousel-control.prev { left: 1rem; }
-    .carousel-control.next { right: 1rem; }
-    .carousel-dots { right: 50%; transform: translateX(50%); bottom: 1rem; }
+    .hero-carousel-container {
+        border-radius: 1rem;
+    }
+
+    .carousel-dots {
+        right: 50%;
+        transform: translateX(50%);
+        bottom: 0.75rem;
+    }
+
     .hero-slide.active .slide-image { transform: scale(1.01); }
+}
+
+@media (max-width: 640px) {
+    .mobile-brand {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 1rem;
+        overflow: hidden;
+        background:
+            radial-gradient(ellipse at 50% 45%, rgba(139, 92, 246, 0.2), transparent 58%),
+            linear-gradient(145deg, #130b1d, #09070e);
+        box-shadow:
+            0 1.5rem 4rem rgba(0, 0, 0, 0.42),
+            inset 0 1px rgba(255, 255, 255, 0.05);
+    }
+
+    .mobile-brand-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(0.75rem, 3vw, 1.25rem);
+        width: 100%;
+        padding: 1.5rem;
+    }
+
+    .mobile-brand img {
+        display: block;
+        width: min(74%, 18rem);
+        max-height: 45%;
+        object-fit: contain;
+        filter: drop-shadow(0 0 1.5rem rgba(192, 132, 252, 0.28));
+    }
+
+    .mobile-brand-tagline {
+        max-width: 24rem;
+        color: rgba(245, 235, 255, 0.88);
+        font-size: clamp(0.9rem, 3.8vw, 1.15rem);
+        font-weight: 500;
+        line-height: 1.5;
+        letter-spacing: 0.01em;
+        text-align: center;
+        text-wrap: balance;
+        text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .hero-slide,
-    .slide-image {
+    .slide-image,
+    .carousel-control,
+    .dot {
         transition: none;
     }
+
+    .hero-slide.active .slide-image { transform: none; }
 }
