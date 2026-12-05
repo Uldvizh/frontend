@@ -3,6 +3,6 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-  base: mode === 'github-pages' ? '/frontend/' : mode === 'release' ? './' : '/',
+  base: mode === 'github-pages' ? '/main/' : mode === 'release' ? './' : '/',
   plugins: [react()],
 }))
