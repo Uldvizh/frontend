@@ -369,7 +369,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
             <span>Загружаем мероприятия</span>
           </div>
           <div className="card-skeleton-grid" aria-hidden="true">
-            {Array.from({ length: 4 }, (_, index) => (
+            {Array.from({ length: 6 }, (_, index) => (
               <div className="event-card-skeleton" key={index}>
                 <span />
               </div>
